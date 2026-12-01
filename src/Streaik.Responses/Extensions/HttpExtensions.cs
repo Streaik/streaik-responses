@@ -87,7 +87,7 @@ public static class HttpExtensions
             await observer.OnBodyAsync(operation!, "request-body", payloadString, "application/json", ct);
 
         using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        await ThrowIfNotSuccess(resp, ct, observer, operation);
+        await ThrowIfNotSuccess(resp, req, ct, observer, operation);
 
         var body = await resp.Content.ReadAsStringAsync(ct);
         if (observer is not null)
@@ -141,7 +141,7 @@ public static class HttpExtensions
             await observer.OnBodyAsync(operation!, "request-body", payloadString, "application/json", ct);
 
         using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        await ThrowIfNotSuccess(resp, ct, observer, operation);
+        await ThrowIfNotSuccess(resp, req, ct, observer, operation);
 
         await using var stream = await resp.Content.ReadAsStreamAsync(ct);
         using var observed = observer?.ObserveStream(stream, operation!,
@@ -252,6 +252,7 @@ public static class HttpExtensions
 
     private static async Task ThrowIfNotSuccess(
         HttpResponseMessage resp,
+        HttpRequestMessage request,
         CancellationToken ct,
         IResponsesTransportObserver? observer,
         ResponsesTransportOperation? operation)
@@ -259,18 +260,18 @@ public static class HttpExtensions
         if (resp.IsSuccessStatusCode)
             return;
 
-        var body = resp.Content is null
-            ? null
-            : await resp.Content.ReadAsStringAsync(ct);
-
+        var mediaType = resp.Content.Headers.ContentType?.MediaType;
+        var json = mediaType?.Equals("application/json", StringComparison.OrdinalIgnoreCase) == true
+            || mediaType?.EndsWith("+json", StringComparison.OrdinalIgnoreCase) == true;
+        var bytes = json || observer is not null ? await ResponseErrorDiagnostics.ReadBodyAsync(resp.Content, ct) : null;
+        var body = bytes is null ? null : Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
         if (observer is not null && body is not null)
-            await observer.OnBodyAsync(operation!, "response-body", body,
-                resp.Content?.Headers.ContentType?.MediaType ?? "application/json", ct);
+            await observer.OnBodyAsync(operation!, "response-body", body, mediaType ?? "application/json", ct);
 
-        var message = TryGetErrorMessage(body);
-
-        throw new HttpRequestException(
-            message ?? $"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}", null, resp.StatusCode);
+        var credentials = request.Headers.Where(header => ResponseErrorDiagnostics.IsCredentialHeader(header.Key))
+            .SelectMany(header => header.Value).SelectMany(ResponseErrorDiagnostics.CredentialValues);
+        var diagnostic = json ? ResponseErrorDiagnostics.Sanitize(TryGetErrorMessage(body), credentials) : null;
+        throw new ResponsesHttpException(resp.StatusCode, diagnostic);
     }
 
     private static string? TryGetErrorMessage(string? body)
@@ -285,7 +286,7 @@ public static class HttpExtensions
 
             // OpenAI-style:
             // { "error": { "message": "..." } }
-            if (root.TryGetProperty("error", out var error))
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("error", out var error))
             {
                 if (error.ValueKind == JsonValueKind.Object &&
                     error.TryGetProperty("message", out var message) &&
@@ -302,13 +303,13 @@ public static class HttpExtensions
 
             // Generic:
             // { "message": "..." }
-            if (root.TryGetProperty("message", out var rootMessage) &&
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("message", out var rootMessage) &&
                 rootMessage.ValueKind == JsonValueKind.String)
             {
                 return rootMessage.GetString();
             }
         }
-        catch (JsonException)
+        catch (Exception error) when (error is JsonException or InvalidOperationException)
         {
             // Not JSON; fall through to raw body.
         }
