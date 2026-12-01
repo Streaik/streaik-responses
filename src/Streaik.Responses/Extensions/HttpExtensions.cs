@@ -311,11 +311,11 @@ public static class HttpExtensions
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
         {
-            // Not JSON; fall through to raw body.
+            // Malformed JSON or invalid string data is not a client diagnostic.
         }
 
-        return body;
-    }  
+        return null;
+    }
 
     private static JsonElement BuildPayload(
         ResponseRequest options,
