@@ -29,6 +29,8 @@ public sealed class ResponseContentPartJsonConverter : JsonConverter<ResponseCon
                           ?? throw new JsonException("Failed to deserialize input_image."),
             "input_file" => root.Deserialize<InputFilePart>(options)
                           ?? throw new JsonException("Failed to deserialize input_file."),
+            "input_audio" => root.Deserialize<InputAudioPart>(options)
+                          ?? throw new JsonException("Failed to deserialize input_audio."),
             _ => root.Deserialize<ResponseUnknownContentPart>(options)
                  ?? throw new JsonException($"Could not preserve content part type '{type}'.")
         };
@@ -52,6 +54,9 @@ public sealed class ResponseContentPartJsonConverter : JsonConverter<ResponseCon
                 return;
             case InputFilePart f:
                 JsonSerializer.Serialize(writer, f, options);
+                return;
+            case InputAudioPart audio:
+                JsonSerializer.Serialize(writer, audio, options);
                 return;
             case ResponseUnknownContentPart unknown:
                 JsonSerializer.Serialize(writer, unknown, options);

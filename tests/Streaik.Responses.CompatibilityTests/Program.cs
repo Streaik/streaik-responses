@@ -8,6 +8,7 @@ var tests = new (string Name, Action Run)[]
     ("native Apply Patch requests, operations, outputs, streaming and replay", ApplyPatchCompatibilityTests.Run),
     ("request fields serialize and retain future properties", RequestRoundTrip),
     ("multimodal input and unknown item variants round-trip", InputRoundTrip),
+    ("typed audio file IDs, inline audio, and PCM format round-trip", InputAudioRoundTrip),
     ("response, output, usage, and unknown fields round-trip", ResponseRoundTrip),
     ("modern native output items retain typed tool correlation and payloads", ModernOutputItemsRoundTrip),
     ("response and stream errors retain standard and future fields", ErrorRoundTrip),
@@ -24,6 +25,28 @@ foreach (var (name, run) in tests)
 {
     run();
     Console.WriteLine($"PASS {name}");
+}
+
+static void InputAudioRoundTrip()
+{
+    const string file = """{"type":"input_audio","file_id":"file_recording"}""";
+    const string inline = """{"type":"input_audio","audio_url":"data:audio/mpeg;base64,AQID"}""";
+    const string pcm = """
+        {"type":"input_audio","audio_url":"data:audio/pcm;base64,AQID",
+         "format":{"type":"audio/pcm","sample_rate":16000,"x_format":"future"},
+         "prompt_cache_breakpoint":{"mode":"explicit"},"x_audio":{"keep":true}}
+        """;
+    var request = JsonSerializer.Deserialize<ResponseRequest>($$"""
+        {"model":"fixture","input":[{"role":"user","content":[{{file}},{{inline}},{{pcm}},{"type":"input_text","text":"Describe the audio."}]}]}
+        """, ResponseJson.Default)!;
+    var message = (ResponseInputMessage)request.Input!.Items!.Single();
+    Check(message.Content.Parts is [InputAudioPart { FileId: "file_recording", AudioUrl: null },
+        InputAudioPart { FileId: null, AudioUrl: "data:audio/mpeg;base64,AQID", Format: null },
+        InputAudioPart { Format: { Type: "audio/pcm", SampleRate: 16000 } }, InputTextPart], "typed input audio variants and text");
+    var parts = JsonSerializer.SerializeToElement(request, ResponseJson.Default).GetProperty("input")[0].GetProperty("content");
+    Check(JsonElement.DeepEquals(parts[0], JsonSerializer.Deserialize<JsonElement>(file)), "file audio round trip");
+    Check(JsonElement.DeepEquals(parts[1], JsonSerializer.Deserialize<JsonElement>(inline)), "inline audio round trip");
+    Check(JsonElement.DeepEquals(parts[2], JsonSerializer.Deserialize<JsonElement>(pcm)), "PCM audio and extensions round trip");
 }
 
 static void RequestRoundTrip()

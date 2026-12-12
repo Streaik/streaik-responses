@@ -194,7 +194,7 @@ public enum ResponseRole
 
 #endregion
 
-#region Content Parts (input_text, output_text, input_image, input_file)
+#region Content Parts (input_text, output_text, input_image, input_file, input_audio)
 
 [JsonConverter(typeof(ResponseContentPartJsonConverter))]
 public abstract class ResponseContentPart
