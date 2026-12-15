@@ -98,6 +98,7 @@ public sealed class ResponseOutputItemJsonConverter : JsonConverter<ResponseOutp
             "function_call" => Reuse<ResponseFunctionCallItem>(root, options),
             "custom_tool_call" => Reuse<ResponseCustomToolCallItem>(root, options),
             "compaction" => Reuse<ResponseCompactionItem>(root, options),
+            "configuration_update" => Reuse<ResponseConfigurationUpdateItem>(root, options),
             "program" => Reuse<ResponseProgramItem>(root, options),
             "program_output" => Reuse<ResponseProgramOutputItem>(root, options),
             "shell_call" => root.Deserialize<ResponseOutputShellCall>(options)!,
