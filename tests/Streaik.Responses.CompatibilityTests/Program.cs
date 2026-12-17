@@ -6,6 +6,7 @@ var tests = new (string Name, Action Run)[]
 {
     ("native metadata and root extension JSON values remain separate", NativeMetadataCompatibilityTests.Run),
     ("native Apply Patch requests, operations, outputs, streaming and replay", ApplyPatchCompatibilityTests.Run),
+    ("native Persistent reasoning requests, timing output, streaming and replay", PersistentReasoningCompatibilityTests.Run),
     ("request fields serialize and retain future properties", RequestRoundTrip),
     ("multimodal input and unknown item variants round-trip", InputRoundTrip),
     ("typed audio file IDs, inline audio, and PCM format round-trip", InputAudioRoundTrip),

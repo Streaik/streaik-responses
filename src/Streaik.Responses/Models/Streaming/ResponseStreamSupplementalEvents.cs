@@ -57,6 +57,11 @@ public class ResponseStreamItem
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? AdditionalProperties { get; set; }
+
+    [JsonIgnore]
+    public ResponseTimingItem? TimingItem => ResponseTimingItem.IsTimingType(Type)
+        ? JsonSerializer.SerializeToElement(this, ResponseJson.Default).Deserialize<ResponseInputItem>(ResponseJson.Default) as ResponseTimingItem
+        : null;
 }
 
 public class ResponseStreamContentPart

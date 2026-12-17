@@ -21,7 +21,7 @@ public abstract class ResponseOutputVariant : ResponseOutputObject
 
 /// <summary>
 /// Opt-in output union. Does not replace ResponseResult.Output or alter ResponseJson.Default.
-/// Covers the 28-member official output union, with existing complete item contracts
+/// Covers native output items, with existing complete item contracts
 /// exposed through ResponseOutputItem&lt;TItem&gt;. New item and content types are never
 /// registered with the existing input or streaming converters.
 /// Status strings remain open-ended, as in the existing contracts, to allow future
@@ -98,6 +98,10 @@ public sealed class ResponseOutputItemJsonConverter : JsonConverter<ResponseOutp
             "function_call" => Reuse<ResponseFunctionCallItem>(root, options),
             "custom_tool_call" => Reuse<ResponseCustomToolCallItem>(root, options),
             "compaction" => Reuse<ResponseCompactionItem>(root, options),
+            "reasoning_deadline" => Reuse<ResponseReasoningDeadlineItem>(root, options),
+            "current_time_reminder" => Reuse<ResponseCurrentTimeReminderItem>(root, options),
+            "clock_call" => Reuse<ResponseClockCallItem>(root, options),
+            "clock_call_output" => Reuse<ResponseClockCallOutputItem>(root, options),
             "configuration_update" => Reuse<ResponseConfigurationUpdateItem>(root, options),
             "program" => Reuse<ResponseProgramItem>(root, options),
             "program_output" => Reuse<ResponseProgramOutputItem>(root, options),

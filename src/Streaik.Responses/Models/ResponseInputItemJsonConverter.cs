@@ -233,6 +233,17 @@ public sealed class ResponseInputItemJsonConverter : JsonConverter<ResponseInput
                    ?? throw new JsonException("Could not deserialize compaction.");
         }
 
+        if (ResponseTimingItem.IsTimingType(type?.ToLowerInvariant()))
+        {
+            return type!.ToLowerInvariant() switch
+            {
+                "reasoning_deadline" => root.Deserialize<ResponseReasoningDeadlineItem>(options)!,
+                "current_time_reminder" => root.Deserialize<ResponseCurrentTimeReminderItem>(options)!,
+                "clock_call" => root.Deserialize<ResponseClockCallItem>(options)!,
+                _ => root.Deserialize<ResponseClockCallOutputItem>(options)!
+            };
+        }
+
         if (!string.IsNullOrWhiteSpace(type))
         {
             return root.Deserialize<ResponseUnknownInputItem>(options)
@@ -384,6 +395,10 @@ public sealed class ResponseInputItemJsonConverter : JsonConverter<ResponseInput
 
             case ResponseCompactionItem compaction:
                 JsonSerializer.Serialize(writer, compaction, options);
+                return;
+
+            case ResponseTimingItem timing:
+                JsonSerializer.Serialize(writer, timing, timing.GetType(), options);
                 return;
 
             case ResponseUnknownInputItem unknown:
