@@ -144,6 +144,17 @@ public sealed class ResponseInputItemJsonConverter : JsonConverter<ResponseInput
                    ?? throw new JsonException("Could not deserialize tool_search_output.");
         }
 
+        var video = type switch
+        {
+            "video_metadata_call" => typeof(ResponseVideoMetadataCallItem),
+            "video_metadata_call_output" => typeof(ResponseVideoMetadataCallOutputItem),
+            "video_read_call" => typeof(ResponseVideoReadCallItem),
+            "video_read_call_output" => typeof(ResponseVideoReadCallOutputItem),
+            _ => null
+        };
+        if (video is not null)
+            return (ResponseInputItem?)root.Deserialize(video, options) ?? throw new JsonException($"Could not deserialize {type}.");
+
         if (string.Equals(type, "additional_tools", StringComparison.OrdinalIgnoreCase))
         {
             return root.Deserialize<ResponseAdditionalToolsItem>(options)
@@ -313,6 +324,10 @@ public sealed class ResponseInputItemJsonConverter : JsonConverter<ResponseInput
 
             case ResponseToolSearchCallItem toolSearchCall:
                 JsonSerializer.Serialize(writer, toolSearchCall, options);
+                return;
+
+            case ResponseVideoItem video:
+                JsonSerializer.Serialize(writer, video, video.GetType(), options);
                 return;
 
             case ResponseToolSearchOutputItem toolSearchOutput:

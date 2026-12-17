@@ -110,6 +110,10 @@ public sealed class ResponseOutputItemJsonConverter : JsonConverter<ResponseOutp
             "local_shell_call_output" => Reuse<ResponseLocalShellCallOutputItem>(root, options),
             "tool_search_call" => root.Deserialize<ResponseOutputToolSearchCall>(options)!,
             "tool_search_output" => root.Deserialize<ResponseOutputToolSearchResult>(options)!,
+            "video_metadata_call" => Reuse<ResponseVideoMetadataCallItem>(root, options),
+            "video_metadata_call_output" => Reuse<ResponseVideoMetadataCallOutputItem>(root, options),
+            "video_read_call" => Reuse<ResponseVideoReadCallItem>(root, options),
+            "video_read_call_output" => Reuse<ResponseVideoReadCallOutputItem>(root, options),
             _ => Unknown(root, discriminator, options)
         };
         if (!typeToConvert.IsInstanceOfType(result))
